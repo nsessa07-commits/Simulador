@@ -1,5 +1,10 @@
+const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
 export async function api(caminho, { method = 'GET', body, chave } = {}) {
-  const resposta = await fetch('/api' + caminho, {
+  const sufixo = caminho.startsWith('/') ? caminho : `/${caminho}`;
+  const url = BASE_URL ? `${BASE_URL}/api${sufixo}` : `/api${sufixo}`;
+
+  const resposta = await fetch(url, {
     method,
     headers: { 'Content-Type': 'application/json', ...(chave && { 'x-admin-key': chave }) },
     body: body && JSON.stringify(body),
