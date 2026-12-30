@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, TIPOS } from '../api.js';
 import { reduzirImagem } from '../imagem.js';
 import LogoBanco from './LogoBanco.jsx';
+import { useDialogo, avisarCampo } from './Dialogo.jsx';
 import { Editar, Apagar } from './Icones.jsx';
 
 const VAZIO = {
@@ -26,7 +27,7 @@ export default function Admin() {
   const [produtos, setProdutos] = useState([]);
   const [form, setForm] = useState(VAZIO);
   const [banco, setBanco] = useState(BANCO_VAZIO);
-  const [erro, setErro] = useState('');
+  const dialogo = useDialogo();
 
   async function carregar() {
     setProdutos(await api('/admin/produtos', { chave }));
@@ -34,22 +35,22 @@ export default function Admin() {
     setEntrou(true);
   }
 
-  async function executar(accao) {
-    setErro('');
-    try { await accao?.(); await carregar(); } catch (e) { setErro(e.message); }
+  async function executar(accao, mensagem) {
+    try {
+      await accao?.();
+      await carregar();
+      if (mensagem) dialogo.sucesso(mensagem);
+    } catch (e) { dialogo.erro(e.message); }
   }
-
-  const alerta = erro && <p className="erro" role="alert">{erro}</p>;
 
   async function escolherImagem(e) {
     const ficheiro = e.target.files[0];
     e.target.value = '';
     if (!ficheiro) return;
-    setErro('');
     try {
       const imagem = await reduzirImagem(ficheiro);
       setBanco((b) => ({ ...b, imagem }));
-    } catch (err) { setErro(err.message); }
+    } catch (err) { dialogo.erro(err.message); }
   }
 
   if (!entrou) {
@@ -68,7 +69,7 @@ export default function Admin() {
           setAEntrar(true);
           await executar();
           setAEntrar(false);
-        }} className='Login'>
+        }} className='Login' onInvalidCapture={avisarCampo(dialogo)}>
           <label>Chave de administrador
             <span className="campo-chave">
               <input type={verChave ? 'text' : 'password'} required autoFocus value={chave} onChange={(e) => setChave(e.target.value)} />
@@ -77,7 +78,6 @@ export default function Admin() {
           </label>
           <button className="principal" disabled={aEntrar}>{aEntrar ? 'A entrar…' : 'Entrar'}</button>
         </form>
-        {alerta}
       </section>
     );
   }
@@ -88,15 +88,16 @@ export default function Admin() {
     executar(async () => {
       await api(id ? `/admin/produtos/${id}` : '/admin/produtos', { method: id ? 'PUT' : 'POST', body, chave });
       setForm(VAZIO);
-    });
+    }, id ? 'Produto actualizado.' : 'Produto adicionado.');
   };
 
-  const apagar = (caminho, nome) => window.confirm(`Apagar "${nome}"?`) &&
-    executar(() => api(caminho, { method: 'DELETE', chave }));
+  async function apagar(caminho, nome) {
+    if (await dialogo.confirmar(`Apagar "${nome}"?`))
+      executar(() => api(caminho, { method: 'DELETE', chave }), 'Registo apagado.');
+  }
 
   return (
     <>
-      {alerta}
       <section>
         <h2>{banco.id ? 'Editar banco' : 'Bancos'}</h2>
         <form onSubmit={(e) => {
@@ -105,8 +106,8 @@ export default function Admin() {
           executar(async () => {
             await api(id ? `/admin/bancos/${id}` : '/admin/bancos', { method: id ? 'PUT' : 'POST', body, chave });
             setBanco(BANCO_VAZIO);
-          });
-        }}>
+          }, id ? 'Banco actualizado.' : 'Banco adicionado.');
+        }} onInvalidCapture={avisarCampo(dialogo)}>
           <label>Sigla<input required maxLength="20" value={banco.sigla} onChange={(e) => setBanco({ ...banco, sigla: e.target.value })} /></label>
           <label>Nome<input required maxLength="120" value={banco.nome} onChange={(e) => setBanco({ ...banco, nome: e.target.value })} /></label>
           {/* obrigatória só ao criar um banco novo */}
@@ -139,7 +140,7 @@ export default function Admin() {
 
       <section>
         <h2>{form.id ? 'Editar produto' : 'Novo produto'}</h2>
-        <form onSubmit={guardar}>
+        <form onSubmit={guardar} onInvalidCapture={avisarCampo(dialogo)}>
           <label>Banco
             <select value={form.banco_id ?? ''} onChange={(e) => setForm({ ...form, banco_id: e.target.value })}>
               <option value="">Título público (todos os bancos)</option>

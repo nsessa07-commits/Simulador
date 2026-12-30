@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, kz, TIPOS } from '../api.js';
 import Resultado from './Resultado.jsx';
 import LogoBanco from './LogoBanco.jsx';
+import { useDialogo, avisarCampo } from './Dialogo.jsx';
 import central from '../asset/central.png'
 
 const rolar = (ref) => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -14,29 +15,29 @@ export default function Simulador() {
   const [form, setForm] = useState({ montante: '500000', meses: '12', inflacao: '', composto: false });
   const [resultado, setResultado] = useState(null);
   const [comparacao, setComparacao] = useState([]);
-  const [erro, setErro] = useState('');
+  const dialogo = useDialogo();
   const refBancos = useRef(null);
   const refProdutos = useRef(null);
   const refForm = useRef(null);
 
-  useEffect(() => { api('/bancos').then(setBancos).catch((e) => setErro(e.message)); }, []);
+  useEffect(() => { api('/bancos').then(setBancos).catch((e) => dialogo.erro(e.message)); }, [dialogo]);
 
   useEffect(() => {
-    setProdutos([]); setProduto(null); setResultado(null); setComparacao([]); setErro('');
+    setProdutos([]); setProduto(null); setResultado(null); setComparacao([]);
     if (!bancoId) return;
     let actual = true;
     api(`/bancos/${bancoId}/produtos`)
       .then((p) => actual && setProdutos(p))
-      .catch((e) => actual && setErro(e.message));
+      .catch((e) => actual && dialogo.erro(e.message));
     return () => { actual = false; };
-  }, [bancoId]);
+  }, [bancoId, dialogo]);
 
   // Leva o utilizador ao passo seguinte
   useEffect(() => { if (produtos.length) rolar(refProdutos); }, [produtos]);
   useEffect(() => { if (produto) rolar(refForm); }, [produto]);
 
   function escolher(p) {
-    setProduto(p); setResultado(null); setComparacao([]); setErro('');
+    setProduto(p); setResultado(null); setComparacao([]);
     setForm((f) => ({
       ...f,
       meses: String(Math.min(Math.max(Number(f.meses), p.prazo_minimo_meses), p.prazo_maximo_meses)),
@@ -72,12 +73,12 @@ export default function Simulador() {
 
   async function simular(e) {
     e.preventDefault();
-    setErro(''); setResultado(null); setComparacao([]);
+    setResultado(null); setComparacao([]);
     try {
       const body = { ...form, produtoId: produto.id };
       setResultado(await api('/simular', { method: 'POST', body }));
       setComparacao(await api('/comparar', { method: 'POST', body }));
-    } catch (err) { setErro(err.message); }
+    } catch (err) { dialogo.erro(err.message); }
   }
 
   return (
@@ -140,7 +141,7 @@ export default function Simulador() {
       {produto && (
         <section className="passo" ref={refForm}>
           <h3>3. Simule</h3>
-          <form onSubmit={simular}>
+          <form onSubmit={simular} onInvalidCapture={avisarCampo(dialogo)}>
             <label>Montante (Kz)
               <input type="number" min={produto.montante_minimo} step="any" required value={form.montante} onChange={mudar('montante')} />
             </label>
@@ -158,7 +159,6 @@ export default function Simulador() {
         </section>
       )}
 
-      {erro && <p className="erro" role="alert">{erro}</p>}
       {resultado && (
         <div className="resultado">
           <Resultado dados={resultado} comparacao={comparacao} comInflacao={Number(form.inflacao) > 0} />

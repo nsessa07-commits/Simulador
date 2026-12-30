@@ -1,0 +1,17 @@
+.dialogo { position: fixed; inset: 1rem 1rem auto auto; margin: 0; border: 1px solid var(--borda); padding: 0; border-radius: 12px; width: min(440px, calc(100vw - 2rem)); overflow: hidden; box-shadow: 0 20px 50px rgb(0 0 0 / .25); }
+.dialogo::backdrop { background: rgb(15 30 50 / .45); }
+.dialogo[open] { animation: dialogo-entrar .2s ease-out; }
+@keyframes dialogo-entrar { from { opacity: 0; transform: translateX(24px); } }
+.dialogo-corpo { display: flex; align-items: flex-start; gap: 1rem; padding: 1.25rem; text-align: left; }
+.dialogo-corpo h3, .dialogo-corpo p { margin: 0; }
+.dialogo-corpo h3 { font-size: 1rem; }
+.dialogo-corpo p { margin-top: .4rem; font-size: .9rem; line-height: 1.45; color: #56657a; overflow-wrap: anywhere; }
+.dialogo-icone { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.dialogo-icone svg { width: 20px; height: 20px; }
+.tipo-sucesso .dialogo-icone { background: #eef8f3; color: var(--verde); }
+.tipo-erro .dialogo-icone { background: #fdecec; color: #8c1c1c; }
+.tipo-aviso .dialogo-icone { background: #fff5dc; color: #9a6700; }
+.tipo-confirmar .dialogo-icone { background: #e8eff7; color: var(--azul); }
+.dialogo-botoes { display: flex; justify-content: flex-end; gap: .6rem; padding: .75rem 1.25rem; background: var(--fundo); }
+.dialogo-botoes button { width: auto; margin: 0; padding: .5rem 1rem; font-size: .9rem; font-weight: 600; border-radius: 8px; }
+.dialogo-botoes .principal { background: var(--azul); border-color: var(--azul); color: #fff; }
